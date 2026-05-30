@@ -1,0 +1,548 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>JDY-31 控制终端 (Creative Studio 艺术版)</title>
+    <style>
+        :root {
+            /* 创意艺术配色板 (Neo-Brutalism) */
+            --bg-color: #f4f0ea; /* 暖米色艺术背景 */
+            --panel-bg: #ffffff;
+            --border-dark: #111111; /* 极粗的深色边界线 */
+            --primary-color: #4361ee; /* 亮蓝色 */
+            --danger-color: #f72585; /* 荧光亮粉红 */
+            --success-color: #06d6a0; /* 艺术绿 */
+            --warning-color: #ffd166; /* 亮黄色 */
+            --text-main: #111111;
+            
+            /* 硬阴影设计 */
+            --hard-shadow: 6px 6px 0px var(--border-dark);
+            --hard-shadow-hover: 2px 2px 0px var(--border-dark);
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            touch-action: none;
+        }
+
+        body {
+            background-color: var(--bg-color);
+            /* 添加一层极简的点阵背景增加艺术感 */
+            background-image: radial-gradient(#d1ccc0 1px, transparent 1px);
+            background-size: 20px 20px;
+            color: var(--text-main);
+            font-family: 'Segoe UI', Roboto, "Helvetica Neue", Arial, sans-serif;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            padding: 30px;
+            overflow-x: hidden;
+        }
+
+        .main-dashboard {
+            width: 100%;
+            max-width: 1200px;
+            display: flex;
+            gap: 30px;
+            align-items: stretch;
+        }
+
+        /* 艺术风面板容器 */
+        .panel {
+            background: var(--panel-bg);
+            border: 3px solid var(--border-dark);
+            border-radius: 16px;
+            box-shadow: var(--hard-shadow);
+            display: flex;
+            flex-direction: column;
+            padding: 25px;
+            position: relative;
+            overflow: hidden;
+        }
+
+        /* 给三个面板加上不同颜色的顶栏点缀 */
+        .control-panel { border-top: 8px solid var(--success-color); flex: 1; }
+        .interaction-panel { border-top: 8px solid var(--primary-color); flex: 2; align-items: center; }
+        .monitor-panel { border-top: 8px solid var(--warning-color); flex: 1.5; }
+
+        /* 区域分界线 */
+        .divider {
+            width: 100%;
+            height: 3px;
+            background-color: var(--border-dark);
+            margin: 15px 0;
+        }
+
+        .header {
+            font-size: 1.5rem;
+            font-weight: 900;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+        }
+
+        .controls {
+            display: flex;
+            gap: 15px;
+        }
+
+        button {
+            flex: 1;
+            padding: 14px 10px;
+            border: 3px solid var(--border-dark);
+            border-radius: 10px;
+            font-size: 1rem;
+            font-weight: 800;
+            cursor: pointer;
+            box-shadow: 4px 4px 0px var(--border-dark);
+            transition: all 0.1s ease;
+        }
+
+        #btnConnect {
+            background: var(--success-color);
+            color: var(--border-dark);
+        }
+
+        #btnConnect:active:not(:disabled) {
+            transform: translate(2px, 2px);
+            box-shadow: var(--hard-shadow-hover);
+        }
+
+        #btnDisconnect {
+            background: var(--danger-color);
+            color: #fff;
+        }
+
+        #btnDisconnect:active:not(:disabled) {
+            transform: translate(2px, 2px);
+            box-shadow: var(--hard-shadow-hover);
+        }
+
+        button:disabled {
+            background: #e0e0e0;
+            color: #999;
+            cursor: not-allowed;
+            box-shadow: none;
+            transform: translate(4px, 4px);
+        }
+
+        .monitor-header {
+            font-size: 1rem;
+            font-weight: 700;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        #statusIndicator {
+            background: var(--border-dark);
+            color: #fff;
+            padding: 4px 10px;
+            border-radius: 20px;
+            font-size: 0.85rem;
+            font-weight: bold;
+        }
+
+        /* 交互视窗 */
+        .display-window {
+            width: 250px;
+            height: 250px;
+            border-radius: 16px;
+            border: 3px solid var(--border-dark);
+            box-shadow: 6px 6px 0px rgba(0,0,0,0.1);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            background: #fafafa;
+            margin-bottom: 20px;
+            overflow: hidden;
+        }
+
+        .display-window img {
+            max-width: 90%;
+            max-height: 90%;
+            object-fit: contain;
+        }
+
+        /* 摇杆区域：极高对比度，再也不会看不清 */
+        .joystick-section {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 15px;
+        }
+
+        .joystick-zone {
+            position: relative;
+            width: 200px;
+            height: 200px;
+            border-radius: 50%;
+            background: #e9ecef;
+            border: 4px solid var(--border-dark);
+            /* 底盘内阴影凸显深度 */
+            box-shadow: inset 6px 6px 15px rgba(0,0,0,0.15), inset -6px -6px 15px rgba(255,255,255,0.8);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            cursor: crosshair;
+        }
+
+        /* 高亮档位参考线：使用荧光粉红色虚线 */
+        .joystick-rings::before {
+            content: '';
+            position: absolute;
+            top: 50%; left: 50%;
+            width: 110px; height: 110px;
+            transform: translate(-50%, -50%);
+            border: 3px dashed var(--danger-color); /* 极其醒目 */
+            border-radius: 50%;
+            opacity: 0.8;
+            pointer-events: none;
+        }
+
+        .joystick-knob {
+            position: absolute;
+            width: 64px;
+            height: 64px;
+            border-radius: 50%;
+            background: var(--primary-color);
+            border: 3px solid var(--border-dark);
+            /* 摇杆推钮的硬立体阴影 */
+            box-shadow: 4px 4px 0px var(--border-dark), inset 4px 4px 8px rgba(255,255,255,0.4);
+            cursor: grab;
+            z-index: 10;
+        }
+
+        .joystick-knob:active { cursor: grabbing; }
+        .snap-back { transition: transform 0.4s cubic-bezier(0.34, 1.56, 0.64, 1); }
+
+        .joystick-label {
+            font-size: 0.9rem;
+            font-weight: 700;
+            background: var(--warning-color);
+            padding: 4px 12px;
+            border: 2px solid var(--border-dark);
+            border-radius: 20px;
+            box-shadow: 2px 2px 0px var(--border-dark);
+        }
+
+        /* 终端文本框 */
+        .monitor-zone {
+            display: flex;
+            flex-direction: column;
+            gap: 15px;
+            height: 100%;
+        }
+
+        #monitor {
+            width: 100%;
+            flex: 1;
+            border: 3px solid var(--border-dark);
+            border-radius: 12px;
+            padding: 15px;
+            font-family: 'JetBrains Mono', 'Courier New', Courier, monospace;
+            font-size: 0.9rem;
+            font-weight: 600;
+            background: #1a1a1a;
+            color: var(--success-color); /* 极客绿代码颜色 */
+            resize: none;
+            outline: none;
+            box-shadow: inset 4px 4px 10px rgba(0,0,0,0.5);
+        }
+        
+        #monitor::-webkit-scrollbar { width: 8px; }
+        #monitor::-webkit-scrollbar-track { background: #333; border-radius: 4px; }
+        #monitor::-webkit-scrollbar-thumb { background: var(--primary-color); border-radius: 4px; border: 1px solid #111;}
+    </style>
+</head>
+<body>
+
+    <div class="main-dashboard">
+        
+        <div class="panel control-panel">
+            <div class="header">JDY-31 控制台</div>
+            
+            <div class="divider"></div> <div class="controls">
+                <button id="btnConnect">连 接</button>
+                <button id="btnDisconnect" disabled>断 开</button>
+            </div>
+            
+            <div class="divider"></div> <div class="monitor-header">
+                <span>设备通信状态</span>
+                <span id="statusIndicator">未连接</span>
+            </div>
+        </div>
+
+        <div class="panel interaction-panel">
+            <div class="display-window">
+                <img id="stateImage" src="D:\University Study\专业课\Microelectronic Systems\personal project\picture\断开.png" alt="状态指示">
+            </div>
+            
+            <div class="joystick-section">
+                <div class="joystick-zone" id="joystickZone">
+                    <div class="joystick-rings"></div>
+                    <div class="joystick-knob snap-back" id="joystickKnob"></div>
+                </div>
+                <div class="joystick-label">X-Y 摇杆控制区</div>
+            </div>
+        </div>
+
+        <div class="panel monitor-panel">
+            <div class="monitor-zone">
+                <div class="monitor-header">
+                    <span>终端数据监控 (RX/TX)</span>
+                </div>
+                
+                <div class="divider"></div> <textarea id="monitor" readonly placeholder="等待设备接入网络..."></textarea>
+            </div>
+        </div>
+
+    </div>
+
+    <script>
+        // 模块 1: 图片联动引擎 (保持原样)
+        const IMAGES = {
+            disconnect: "D:\\University Study\\专业课\\Microelectronic Systems\\personal project\\picture\\断开.png",
+            connect:    "D:\\University Study\\专业课\\Microelectronic Systems\\personal project\\picture\\连接.png",
+            left:       "D:\\University Study\\专业课\\Microelectronic Systems\\personal project\\picture\\左.png",
+            right:      "D:\\University Study\\专业课\\Microelectronic Systems\\personal project\\picture\\右.png",
+            up:         "D:\\University Study\\专业课\\Microelectronic Systems\\personal project\\picture\\上.png",
+            down:       "D:\\University Study\\专业课\\Microelectronic Systems\\personal project\\picture\\下.png"
+        };
+
+        const stateImage = document.getElementById('stateImage');
+
+        function updateDisplayImage(cmd) {
+            if (!port) {
+                stateImage.src = IMAGES.disconnect;
+                return;
+            }
+            if (cmd === 's') stateImage.src = IMAGES.connect;
+            else if (cmd.startsWith('o')) stateImage.src = IMAGES.up;
+            else if (cmd.startsWith('d')) stateImage.src = IMAGES.down;
+            else if (cmd.startsWith('l')) stateImage.src = IMAGES.left;
+            else if (cmd.startsWith('r')) stateImage.src = IMAGES.right;
+        }
+
+        // 模块 2: Web Serial 通信引擎 (针对艺术版 UI 的微调)
+        let port;
+        let writer;
+        let reader;
+        let keepReading = false;
+        let readLoopPromise;
+
+        const btnConnect = document.getElementById('btnConnect');
+        const btnDisconnect = document.getElementById('btnDisconnect');
+        const monitor = document.getElementById('monitor');
+        const statusIndicator = document.getElementById('statusIndicator');
+
+        const encoder = new TextEncoder();
+        const decoder = new TextDecoder();
+
+        function logData(text, isTx = false) {
+            const prefix = isTx ? '[TX] > ' : '[RX] < ';
+            monitor.value += prefix + text + '\n';
+            monitor.scrollTop = monitor.scrollHeight;
+        }
+
+        async function connectSerial() {
+            try {
+                if (!navigator.serial) {
+                    alert("浏览器不支持 Web Serial API，请换用 Chrome。");
+                    return;
+                }
+                
+                port = await navigator.serial.requestPort();
+                await port.open({ baudRate: 9600 });
+                
+                writer = port.writable.getWriter();
+                keepReading = true;
+                readLoopPromise = readLoop();
+
+                // 艺术版 UI 状态更新
+                btnConnect.disabled = true;
+                btnDisconnect.disabled = false;
+                statusIndicator.textContent = "已连接";
+                statusIndicator.style.background = "var(--success-color)";
+                statusIndicator.style.color = "var(--border-dark)";
+
+                await sendSerialData("a");
+                updateDisplayImage('s');
+
+            } catch (error) {
+                console.error("连接失败:", error);
+                logData(`错误: ${error.message}`);
+                updateDisplayImage('s');
+            }
+        }
+
+        async function disconnectSerial() {
+            if (!port) return;
+            try {
+                await sendSerialData("b");
+
+                if (writer) {
+                    writer.releaseLock();
+                    writer = null;
+                }
+                keepReading = false;
+                if (reader) await reader.cancel(); 
+                if (readLoopPromise) await readLoopPromise;
+
+                await port.close();
+                port = null;
+
+                // 艺术版 UI 状态复原
+                btnConnect.disabled = false;
+                btnDisconnect.disabled = true;
+                statusIndicator.textContent = "未连接";
+                statusIndicator.style.background = "var(--border-dark)";
+                statusIndicator.style.color = "#fff";
+                
+                logData("系统提示: 蓝牙链路已安全断开");
+                updateDisplayImage('s');
+
+            } catch (error) {
+                console.error("断开失败:", error);
+                logData(`错误: ${error.message}`);
+            }
+        }
+
+        async function readLoop() {
+            while (port.readable && keepReading) {
+                reader = port.readable.getReader();
+                try {
+                    while (true) {
+                        const { value, done } = await reader.read();
+                        if (done) break;
+                        if (value) logData(decoder.decode(value));
+                    }
+                } catch (error) {
+                    console.log("读取流释放");
+                } finally {
+                    if (reader) {
+                        reader.releaseLock();
+                        reader = null;
+                    }
+                }
+            }
+        }
+
+        async function sendSerialData(str) {
+            if (writer) {
+                try {
+                    await writer.write(encoder.encode(str));
+                    logData(str, true);
+                } catch (e) {
+                    console.error("发送失败:", e);
+                }
+            }
+        }
+
+        btnConnect.addEventListener('click', connectSerial);
+        btnDisconnect.addEventListener('click', disconnectSerial);
+
+        // 模块 3: 摇杆解算核心 (保持原样)
+        const knob = document.getElementById('joystickKnob');
+        const zone = document.getElementById('joystickZone');
+
+        let isDragging = false;
+        let lastState = 's'; 
+
+        const MAX_R = 75;       
+        const DEAD_ZONE = 18;   
+        const GEAR1_MAX = 60;   
+
+        let rect = zone.getBoundingClientRect();
+        
+        window.addEventListener('resize', () => {
+            rect = zone.getBoundingClientRect();
+        });
+
+        function handleStart(e) {
+            isDragging = true;
+            knob.classList.remove('snap-back');
+            updateJoystick(e);
+        }
+
+        function handleMove(e) {
+            if (!isDragging) return;
+            if (e.touches) e.preventDefault(); 
+            updateJoystick(e);
+        }
+
+        function handleEnd() {
+            if (!isDragging) return;
+            isDragging = false;
+            
+            knob.classList.add('snap-back');
+            knob.style.transform = `translate(0px, 0px)`;
+            
+            dispatchCommand('s');
+        }
+
+        function updateJoystick(e) {
+            const clientX = e.touches ? e.touches[0].clientX : e.clientX;
+            const clientY = e.touches ? e.touches[0].clientY : e.clientY;
+
+            const centerX = rect.left + rect.width / 2;
+            const centerY = rect.top + rect.height / 2;
+
+            let dx = clientX - centerX;
+            let dy = clientY - centerY;
+            let distance = Math.sqrt(dx * dx + dy * dy);
+
+            if (distance > MAX_R) {
+                const ratio = MAX_R / distance;
+                dx *= ratio;
+                dy *= ratio;
+                distance = MAX_R;
+            }
+
+            knob.style.transform = `translate(${dx}px, ${dy}px)`;
+            calculateCommand(dx, dy, distance);
+        }
+
+        function calculateCommand(dx, dy, distance) {
+            let cmd = 's'; 
+
+            if (distance > DEAD_ZONE) {
+                if (Math.abs(dx) > Math.abs(dy)) {
+                    if (dx < 0) cmd = distance < GEAR1_MAX ? 'lc' : 'ld';
+                    else cmd = distance < GEAR1_MAX ? 'rc' : 'rd';
+                } else {
+                    if (dy < 0) cmd = distance < GEAR1_MAX ? 'oc' : 'od'; 
+                    else cmd = distance < GEAR1_MAX ? 'dc' : 'dd'; 
+                }
+            }
+            dispatchCommand(cmd);
+        }
+
+        function dispatchCommand(newCmd) {
+            if (newCmd !== lastState) {
+                lastState = newCmd;
+                updateDisplayImage(newCmd);
+
+                if (writer) {
+                    sendSerialData(newCmd);
+                } else {
+                    console.log(`[调试] 虚拟指令映射: ${newCmd}`);
+                }
+            }
+        }
+
+        knob.addEventListener('mousedown', handleStart);
+        document.addEventListener('mousemove', handleMove);
+        document.addEventListener('mouseup', handleEnd);
+
+        knob.addEventListener('touchstart', handleStart, { passive: false });
+        document.addEventListener('touchmove', handleMove, { passive: false });
+        document.addEventListener('touchend', handleEnd);
+        document.addEventListener('touchcancel', handleEnd);
+        
+    </script>
+</body>
+</html>
